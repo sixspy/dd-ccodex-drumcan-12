@@ -1,4 +1,4 @@
-"""总线负载板。灯色由占用时间相对门槛决定，越阈不会改报平稳。"""
+"""总线负载板。灯色由占用时间相对门槛决定，越阈不会改报平稳。独享栏只认线道仲裁的独占登记。"""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from drumcan.canfd.cuts import watch
 from drumcan.canfd.loadmath import board_row
 from drumcan.canfd.timing import inspect_channel
 from drumcan.config import load_window_ms
+from drumcan.services.lease_svc import channel_stats, list_contests, list_leases
 from drumcan.services.registry_svc import list_channels
 
 
@@ -29,6 +30,7 @@ def _window_rows(conn, channel: str, window_ms: int) -> list[dict]:
 
 def load_board(conn, window_ms: int | None = None) -> dict:
     span = window_ms if window_ms and window_ms > 0 else load_window_ms()
+    stats = channel_stats(conn)
     channels = []
     for channel in list_channels(conn):
         rows = _window_rows(conn, channel["name"], span)
@@ -37,6 +39,10 @@ def load_board(conn, window_ms: int | None = None) -> dict:
         item["sample_nominal"] = timing["nominal"]["sample_point"]
         item["sample_data"] = timing["data"]["sample_point"]
         item["frame_count"] = len(rows)
+        held = stats.get(channel["name"], {})
+        item["exclusive_count"] = int(held.get("exclusive_count", 0))
+        item["exclusive_keys"] = list(held.get("exclusive_keys", []))
+        item["contest_lost_count"] = int(held.get("contest_lost_count", 0))
         channels.append(item)
     hot = max(channels, key=lambda item: item["load_pct"]) if channels else None
     cut = watch(
@@ -50,6 +56,10 @@ def load_board(conn, window_ms: int | None = None) -> dict:
         "ok": True,
         "window_ms": span,
         "channels": channels,
+        "arbitration": {
+            "leases": list_leases(conn),
+            "contests": list_contests(conn),
+        },
         "armed_cuts": cut["armed_cuts"],
         "cut_mutated": cut["cut_mutated"],
         "cut_watch": cut["notes"],

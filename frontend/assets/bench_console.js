@@ -45,6 +45,10 @@ createApp({
       if (!rows.length) return 0;
       return Math.max(...rows.map((r) => Number(r.load_pct || 0)));
     });
+    const arb = computed(() => {
+      const box = (board.value && board.value.arbitration) || {};
+      return { leases: box.leases || [], contests: box.contests || [] };
+    });
     const bytes = computed(() => {
       const hx = String(form.value.payload_hex || "").replace(/\s+/g, "");
       const out = [];
@@ -144,7 +148,11 @@ createApp({
         const result = await drumFetch("/api/feed", { method: "POST", body: JSON.stringify(payload) }, token.value);
         if (result.status !== 200) throw new Error(result.data.message || "投喂失败");
         preview.value = result.data;
-        form.value.sequence = Number(form.value.sequence || 0) + 1;
+        if (result.data.disposition === "rejected") {
+          err.value = (result.data.contest && result.data.contest.note) || "拒写：幂等编号已被另一物理线独占";
+        } else {
+          form.value.sequence = Number(form.value.sequence || 0) + 1;
+        }
         await refresh();
       } catch (e) {
         err.value = e.message || String(e);
@@ -157,7 +165,7 @@ createApp({
 
     return {
       token, display, username, password, err, busy, channels, folio, scrap, board,
-      preview, form, util, bytes, doLogin, logout, doPreview, doFeed,
+      preview, form, util, arb, bytes, doLogin, logout, doPreview, doFeed,
     };
   },
   template: `
@@ -230,13 +238,15 @@ createApp({
       <div class="card">
         <h2>正式录包册</h2>
         <table>
-          <tr><th>ID</th><th>仲裁</th><th>DLC</th><th>BRS</th><th>ECU</th></tr>
+          <tr><th>ID</th><th>通道</th><th>仲裁</th><th>DLC</th><th>BRS</th><th>ECU</th><th>幂等编号</th></tr>
           <tr v-for="r in folio" :key="r.id">
             <td>{{ r.id }}</td>
+            <td>{{ r.channel }}</td>
             <td>{{ r.arbitration_hex }}</td>
             <td>{{ r.dlc }}</td>
             <td>{{ r.brs }}</td>
             <td>{{ r.ecu_name }}</td>
+            <td class="mono key" :title="r.idem_key">{{ r.idem_key }}</td>
           </tr>
         </table>
       </div>
@@ -249,6 +259,49 @@ createApp({
             <td>{{ r.summary }}</td>
             <td>{{ r.wall_text }}</td>
           </tr>
+        </table>
+      </div>
+    </div>
+    <div class="tables">
+      <div class="card">
+        <h2>总线负载</h2>
+        <div v-for="ch in (board.channels || [])" :key="ch.channel" class="chan">
+          <div class="chan-head">
+            <b>{{ ch.channel }} · {{ ch.note }}</b>
+            <span class="lamp" :class="ch.tone">{{ ch.lamp }} {{ ch.load_pct }}%</span>
+            <span v-if="ch.exclusive_count" class="badge excl">独享 {{ ch.exclusive_count }} 路</span>
+            <span v-if="ch.contest_lost_count" class="badge lost">落选 {{ ch.contest_lost_count }} 次</span>
+          </div>
+          <div class="track">
+            <i class="fill" :class="ch.tone" :style="{ width: Math.min(100, Number(ch.load_pct) || 0) + '%' }"></i>
+            <i class="mark" :style="{ left: Math.min(100, Number(ch.threshold_pct) || 0) + '%' }"></i>
+          </div>
+          <p class="muted">门槛 {{ ch.threshold_pct }}% · 占用 {{ ch.occupied_us }}us · 窗口 {{ ch.window_ms }}ms</p>
+        </div>
+        <p v-if="!(board.channels || []).length" class="muted">负载板还没有数据。</p>
+      </div>
+      <div class="card">
+        <h2>线道仲裁 · 独享登记</h2>
+        <table>
+          <tr><th>幂等编号</th><th>独享线</th><th>册页</th><th>时刻</th></tr>
+          <tr v-for="l in arb.leases" :key="l.idem_key">
+            <td class="mono key" :title="l.idem_key">{{ l.idem_key }}</td>
+            <td>{{ l.channel }}</td>
+            <td>{{ l.folio_id }}</td>
+            <td>{{ l.wall_text }}</td>
+          </tr>
+          <tr v-if="!arb.leases.length"><td colspan="4" class="muted">还没有独占登记。</td></tr>
+        </table>
+        <h2>落选拒写</h2>
+        <table>
+          <tr><th>幂等编号</th><th>落选线</th><th>拒写提示</th><th>时刻</th></tr>
+          <tr v-for="(c, i) in arb.contests" :key="i">
+            <td class="mono key" :title="c.idem_key">{{ c.idem_key }}</td>
+            <td>{{ c.loser_channel }}</td>
+            <td>{{ c.note }}</td>
+            <td>{{ c.wall_text }}</td>
+          </tr>
+          <tr v-if="!arb.contests.length"><td colspan="4" class="muted">还没有落选记录。</td></tr>
         </table>
       </div>
     </div>

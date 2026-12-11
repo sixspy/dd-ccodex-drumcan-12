@@ -15,7 +15,7 @@
 | 9 | 总线序号回绕 | `backend/drumcan/canfd/cuts/cut_09_seq_wrap.py` | 65535 的下一格 0 算前进 |
 | 10 | 远程帧冒充数据 | `backend/drumcan/canfd/cuts/cut_10_remote_pose.py` | 远程请求不能夹带数据场 |
 | 11 | 超时重传覆盖 | `backend/drumcan/canfd/cuts/cut_11_retx_cover.py` | 窗口内只加重传次数 |
-| 12 | 双通道争用 | `backend/drumcan/canfd/cuts/cut_12_dual_channel.py` | 幂等键含通道名 |
+| 12 | 双通道争用 | `backend/drumcan/canfd/cuts/cut_12_dual_channel.py` | 幂等编号不含通道名，跨线唯一，落选线拒写 |
 | 13 | 录包日志半写 | `backend/drumcan/canfd/cuts/cut_13_half_folio.py` | 册页与册脊同一事务 |
 | 14 | 负载板越阈假绿 | `backend/drumcan/canfd/cuts/cut_14_load_fake_green.py` | 越阈灯色为越阈 |
 | 15 | 废帧匣混读假绿 | `backend/drumcan/canfd/cuts/cut_15_scrap_mix.py` | 匣子只读废帧表 |

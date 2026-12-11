@@ -1,8 +1,10 @@
-"""正式录包册。查询只碰册页表，不把废帧拼进来。"""
+"""正式录包册。查询只碰册页表，不把废帧拼进来。幂等编号不含通道名，全车队唯一。"""
 
 from __future__ import annotations
 
 import json
+
+from drumcan.services.lease_svc import key_for
 
 
 def _public(row) -> dict:
@@ -10,6 +12,13 @@ def _public(row) -> dict:
     return {
         "id": int(row["id"]),
         "source": "folio",
+        "idem_key": key_for(
+            row["arbitration_id"],
+            bool(row["extended"]),
+            row["sequence"],
+            row["payload_hex"],
+            row["dlc"],
+        ),
         "channel": row["channel"],
         "arbitration_id": int(row["arbitration_id"]),
         "arbitration_hex": f"{int(row['arbitration_id']):X}",

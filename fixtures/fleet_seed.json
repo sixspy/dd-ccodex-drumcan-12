@@ -41,18 +41,22 @@
   "filters": [
     {"channel": "CAN_A", "id_value": 416, "id_mask": 2047, "extended": false, "label": "逆变器专滤"},
     {"channel": "CAN_A", "id_value": 689, "id_mask": 2047, "extended": false, "label": "电池专滤"},
+    {"channel": "CAN_A", "id_value": 732, "id_mask": 2047, "extended": false, "label": "台架样本专滤"},
     {"channel": "CAN_A", "id_value": 419385573, "id_mask": 536870911, "extended": true, "label": "整车扩展专滤"},
     {"channel": "CAN_B", "id_value": 801, "id_mask": 2047, "extended": false, "label": "仪表专滤"},
     {"channel": "CAN_B", "id_value": 1024, "id_mask": 2047, "extended": false, "label": "网关专滤"},
+    {"channel": "CAN_B", "id_value": 732, "id_mask": 2047, "extended": false, "label": "台架样本专滤"},
     {"channel": "CAN_B", "id_value": 417001744, "id_mask": 536870911, "extended": true, "label": "诊断扩展专滤"}
   ],
   "ecus": [
     {"channel": "CAN_A", "ecu_name": "INV-A", "arbitration_id": 416, "extended": false, "tec": 0, "rec": 0},
     {"channel": "CAN_A", "ecu_name": "BMS-A", "arbitration_id": 689, "extended": false, "tec": 12, "rec": 1},
     {"channel": "CAN_A", "ecu_name": "VCU-A", "arbitration_id": 419385573, "extended": true, "tec": 4, "rec": 0},
+    {"channel": "CAN_A", "ecu_name": "DC-CH-12", "arbitration_id": 732, "extended": false, "tec": 0, "rec": 0},
     {"channel": "CAN_B", "ecu_name": "ICM-B", "arbitration_id": 801, "extended": false, "tec": 8, "rec": 2},
     {"channel": "CAN_B", "ecu_name": "GW-B", "arbitration_id": 1024, "extended": false, "tec": 260, "rec": 0},
-    {"channel": "CAN_B", "ecu_name": "DIAG-B", "arbitration_id": 417001744, "extended": true, "tec": 140, "rec": 6}
+    {"channel": "CAN_B", "ecu_name": "DIAG-B", "arbitration_id": 417001744, "extended": true, "tec": 140, "rec": 6},
+    {"channel": "CAN_B", "ecu_name": "DC-CH-12", "arbitration_id": 732, "extended": false, "tec": 0, "rec": 0}
   ],
   "frames": [
     {

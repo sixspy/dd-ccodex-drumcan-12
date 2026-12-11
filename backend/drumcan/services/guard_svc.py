@@ -1,11 +1,13 @@
-"""正式册的整笔写入：册页、册脊、占用和序号游标同一事务。"""
+"""正式册的整笔写入：册页、册脊、占用、序号游标和线道独占同一事务。"""
 
 from __future__ import annotations
 
 import json
+import sqlite3
 import time
 
 from drumcan.services.clock_svc import peek_next
+from drumcan.services.lease_svc import ContestLost, claim
 
 
 def wall_now() -> str:
@@ -72,6 +74,9 @@ def commit_folio(conn, report: dict, operator_name: str) -> int:
             ),
         )
         folio_id = int(cur.lastrowid)
+        contention = str(report.get("contention_key") or "")
+        if contention:
+            claim(conn, contention, report["channel"], folio_id, ms, wall)
         conn.execute(
             """
             INSERT INTO folio_stub (folio_id, crc_hex, nom_bits, dat_bits, written_ms)
@@ -111,6 +116,9 @@ def commit_folio(conn, report: dict, operator_name: str) -> int:
             (report["channel"], int(report["sequence"]["value"]), ms),
         )
         conn.execute("COMMIT")
+    except sqlite3.IntegrityError as exc:
+        conn.execute("ROLLBACK")
+        raise ContestLost(str(report.get("contention_key") or ""), report["channel"]) from exc
     except Exception:
         conn.execute("ROLLBACK")
         raise

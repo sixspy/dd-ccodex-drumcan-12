@@ -134,6 +134,24 @@ CREATE TABLE IF NOT EXISTS seq_cursor (
     last_sequence INTEGER NOT NULL,
     last_ms INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS line_lease (
+    idem_key TEXT PRIMARY KEY,
+    channel TEXT NOT NULL,
+    folio_id INTEGER NOT NULL,
+    won_ms INTEGER NOT NULL,
+    wall_text TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS line_contest (
+    id INTEGER PRIMARY KEY,
+    idem_key TEXT NOT NULL,
+    channel TEXT NOT NULL,
+    owner_channel TEXT NOT NULL,
+    note TEXT NOT NULL,
+    at_ms INTEGER NOT NULL,
+    wall_text TEXT NOT NULL
+);
 """
 
 
@@ -146,9 +164,12 @@ def connect() -> sqlite3.Connection:
 
 
 def init_db() -> None:
+    from drumcan.services.lease_svc import backfill_leases
+
     conn = connect()
     try:
         conn.executescript(SCHEMA)
+        backfill_leases(conn)
     finally:
         conn.close()
 

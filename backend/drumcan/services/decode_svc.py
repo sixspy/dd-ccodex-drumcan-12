@@ -23,6 +23,7 @@ from drumcan.canfd.timing import inspect_channel
 from drumcan.canfd.wire import account_public, build_stream
 from drumcan.config import retx_window_ms
 from drumcan.services.clock_svc import cursor_of, peek_next
+from drumcan.services.lease_svc import find_lease, key_for, reject_note
 from drumcan.services.registry_svc import find_ecu, get_channel, list_filters
 
 CHANNEL_RE = re.compile(r"^[A-Za-z0-9_\-]{1,16}$")
@@ -294,8 +295,23 @@ def judge(conn, body: dict) -> dict:
         clean = bool(retry_folio["clean"])
 
     idem = ""
+    contention = ""
     if arb_id is not None and sequence is not None and dlc_code is not None and payload is not None:
-        idem = f"{channel_name}|{arb_id}|{1 if extended else 0}|{sequence}|{payload_text}|{dlc_code}"
+        contention = key_for(arb_id, extended, sequence, payload_text, dlc_code)
+        idem = f"{channel_name}|{contention}"
+
+    contest = None
+    if contention and disposition == "folio":
+        lease = find_lease(conn, contention)
+        if lease is not None and lease["channel"] != channel_name:
+            disposition = "rejected"
+            contest = {
+                "idem_key": contention,
+                "loser_channel": channel_name,
+                "owner_channel": lease["channel"],
+                "owner_folio_id": int(lease["folio_id"]),
+                "note": reject_note(contention, lease["channel"], int(lease["folio_id"]), channel_name),
+            }
 
     return {
         "channel": channel_name,
@@ -332,6 +348,8 @@ def judge(conn, body: dict) -> dict:
         "nominal_bitrate": nominal,
         "data_bitrate": data_rate,
         "idempotency_key": idem,
+        "contention_key": contention,
+        "contest": contest,
         "retry_folio_id": int(retry_folio["id"]) if retry_folio else None,
         "cut_watch": cut["notes"],
         "armed_cuts": cut["armed_cuts"],

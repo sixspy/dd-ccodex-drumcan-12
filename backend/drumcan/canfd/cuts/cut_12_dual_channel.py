@@ -1,4 +1,4 @@
-"""切口 12：双通道争用。幂等键含通道名，去掉通道名才会让两路互相覆盖。"""
+"""切口 12：双通道争用。正式口径：幂等编号不含通道名，跨物理线唯一，落选线拒写。"""
 
 from __future__ import annotations
 
@@ -31,6 +31,7 @@ def inspect(snapshot: dict) -> dict:
             "full_key": full,
             "blind_key": blind,
             "diverges": full != blind,
-            "would_drop_channel": True,
+            "official_key": "blind",
+            "loser": "rejected",
         },
     )
